@@ -62,7 +62,11 @@
     const totalPages = pages * copies;
     const rate = RATES[printType][side];
     const base = totalPages * rate;
-    const discount = totalPages >= DISCOUNT_THRESHOLD ? base * DISCOUNT_RATE : 0;
+      const discountRate = (printType === 'color') ? 0
+          : totalPages >= 500 ? 0.15
+              : totalPages >= 100 ? 0.10
+                  : 0;
+      const discount = base * discountRate;
     const final = base - discount;
 
     return {
