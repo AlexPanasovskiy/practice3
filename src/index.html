@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrintDesk — прототип</title>
+<style>
+  :root {
+    --line: #333;
+    --muted: #777;
+    --bg: #f4f4f4;
+    --panel: #ffffff;
+    --err: #b00020;
+    --ok: #1b5e20;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: #111;
+    line-height: 1.4;
+  }
+  header {
+    background: #fff;
+    border-bottom: 2px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 16px; margin: 0; }
+  nav { display: flex; gap: 8px; }
+  nav button {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  nav button.active { background: #e0e0e0; font-weight: bold; }
+  main { max-width: 720px; margin: 16px auto; padding: 0 12px; }
+  .screen { display: none; background: var(--panel); border: 1px solid var(--line); padding: 16px; }
+  .screen.active { display: block; }
+  .screen h2 { font-size: 15px; margin: 0 0 12px; border-bottom: 1px solid #ccc; padding-bottom: 8px; }
+  .row { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .row label { width: 130px; font-size: 13px; color: #222; }
+  .row input[type="text"],
+  .row input[type="number"],
+  .row select {
+    flex: 1;
+    min-width: 160px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    background: #fff;
+  }
+  .radio-group { display: flex; gap: 16px; flex: 1; font-size: 13px; }
+  .radio-group label { width: auto; display: flex; gap: 4px; align-items: center; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .actions button {
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .actions button.primary { background: #e0e0e0; font-weight: bold; }
+  .actions button:disabled { color: #aaa; cursor: not-allowed; }
+  .message { margin-top: 12px; font-size: 13px; min-height: 18px; }
+  .message.error { color: var(--err); }
+  .message.ok { color: var(--ok); }
+  .result {
+    margin-top: 14px;
+    border: 1px dashed var(--line);
+    padding: 10px;
+    font-size: 13px;
+    background: #fafafa;
+  }
+  .result dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+  .result dt { color: var(--muted); }
+  .result dd { margin: 0; font-weight: bold; }
+  table.queue {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  table.queue th, table.queue td {
+    border: 1px solid var(--line);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  table.queue th { background: #eee; }
+  table.queue tr.selected td { background: #e8f0fe; }
+  table.queue td.status { white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PrintDesk — учебный прототип</h1>
+  <nav>
+    <button id="navNew" class="active" data-screen="screenNew">Новая заявка</button>
+    <button id="navQueue" data-screen="screenQueue">Очередь заявок</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===== Экран 1: создание заявки ===== -->
+  <section id="screenNew" class="screen active">
+    <h2>Создание заявки на печать</h2>
+
+    <div class="row">
+      <label for="fileName">Файл</label>
+      <input type="text" id="fileName" placeholder="например, report.pdf">
+    </div>
+
+    <div class="row">
+      <label for="pages">Страниц</label>
+      <input type="number" id="pages" min="1" placeholder="10">
+    </div>
+
+    <div class="row">
+      <label for="copies">Копий</label>
+      <input type="number" id="copies" min="1" max="100" placeholder="1">
+    </div>
+
+    <div class="row">
+      <label>Тип печати</label>
+      <div class="radio-group">
+        <label><input type="radio" name="printType" value="bw" checked> ЧБ</label>
+        <label><input type="radio" name="printType" value="color"> Цветная</label>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Сторона</label>
+      <div class="radio-group">
+        <label><input type="radio" name="side" value="single" checked> Односторонняя</label>
+        <label><input type="radio" name="side" value="double"> Двусторонняя</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btnCalc" class="primary">Рассчитать</button>
+      <button id="btnSubmit" disabled>Отправить заявку</button>
+    </div>
+
+    <div id="msgNew" class="message" role="status" aria-live="polite"></div>
+
+    <div id="result" class="result" hidden>
+      <dl>
+        <dt>Страниц всего</dt><dd id="rTotal">—</dd>
+        <dt>Стоимость без скидки</dt><dd id="rBase">—</dd>
+        <dt>Скидка</dt><dd id="rDiscount">—</dd>
+        <dt>Итого</dt><dd id="rFinal">—</dd>
+      </dl>
+      <div class="hint">Скидка 10 % применяется при общем количестве страниц от 100.</div>
+    </div>
+  </section>
+
+  <!-- ===== Экран 2: очередь заявок ===== -->
+  <section id="screenQueue" class="screen">
+    <h2>Очередь заявок (оператор)</h2>
+
+    <div class="actions">
+      <button id="btnTake" disabled>Взять в работу</button>
+      <button id="btnDone" disabled>Завершить</button>
+      <button id="btnRefresh">Обновить</button>
+    </div>
+
+    <div id="msgQueue" class="message" role="status" aria-live="polite"></div>
+
+    <div id="queueEmpty" class="empty">Заявок нет.</div>
+
+    <table class="queue" id="queueTable" hidden>
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Файл</th>
+          <th>Страниц</th>
+          <th>Итого</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody id="queueBody"></tbody>
+    </table>
+  </section>
+
+</main>
+<script src="calc.js"></script>
+</body>
+</html>
