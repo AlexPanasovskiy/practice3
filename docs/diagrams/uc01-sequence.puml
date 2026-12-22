@@ -1,0 +1,53 @@
+@startuml
+title Диаграмма последовательности UC-01 «Расчёт и создание заявки»
+
+actor Клиент
+participant "C1 Web UI" as C1
+participant "C2 API / Controller" as C2
+participant "C3 Order Service" as C3
+participant "C4 Pricing Engine" as C4 #FFF2CC
+participant "C6 Rate Catalog" as C6
+participant "C5 Order Repository" as C5
+
+Клиент -> C1 : ввод параметров, «Рассчитать»
+C1 -> C2 : calculate(pages, copies, printType, side)
+C2 -> C3 : calc(...)
+C3 -> C4 : calc(...)
+C4 -> C6 : getRates()
+C6 --> C4 : rates, discountRules
+
+alt валидация пройдена
+    C4 --> C3 : результат {totalPages, baseCost, discountRate, discount, finalCost}
+    C3 --> C2 : результат
+    C2 --> C1 : результат
+    C1 --> Клиент : показать результат
+
+    Клиент -> C1 : «Отправить заявку»
+    C1 -> C2 : createOrder(params)
+    C2 -> C3 : createOrder
+    C3 -> C5 : save(order, status="Новая")
+    C5 --> C3 : orderId
+    C3 --> C2 : orderId, статус "Новая"
+    C2 --> C1 : orderId, статус "Новая"
+    C1 --> Клиент : «Заявка №NNN создана»
+
+else ошибка страниц (pages <= 0 или не целое)
+    C4 --> C3 : error {field:"pages", code:"PAGES_NOT_POSITIVE_INT"}
+    C3 --> C2 : error
+    C2 --> C1 : error
+    C1 --> Клиент : сообщение об ошибке, заявка не создаётся
+
+else ошибка копий (вне 1..100)
+    C4 --> C3 : error {field:"copies", code:"COPIES_OUT_OF_RANGE"}
+    C3 --> C2 : error
+    C2 --> C1 : error
+    C1 --> Клиент : сообщение об ошибке, заявка не создаётся
+
+else цветная печать и всего >= 100
+    C4 --> C3 : результат, discountRate = 0 (пояснение)
+    C3 --> C2 : результат
+    C2 --> C1 : результат
+    C1 --> Клиент : показать результат с пояснением «скидка не применяется»
+end
+
+@enduml
