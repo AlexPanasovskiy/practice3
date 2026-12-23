@@ -38,7 +38,7 @@ jobs:
     needs: lint
     steps:
       - uses: actions/checkout@v4
-      - run: test -f CHANGELOG.md && test -f RELEASE_NOTES.md && test -f README.md
+      - run: test -f CHANGELOG.md && test -f RELEASENOTES.md && test -f README.md
 
   security:
     runs-on: ubuntu-latest
