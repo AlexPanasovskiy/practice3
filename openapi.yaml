@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: PrintDesk API (MVP)
+  version: 1.0.0
+  description: Учебный сервис заказа печати. Локальный MVP, без сети.
+paths:
+  /calculate:
+    post:
+      summary: Расчёт страниц и стоимости (ключевая операция)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pages, copies, printType, side]
+              properties:
+                pages: { type: integer, minimum: 1 }
+                copies: { type: integer, minimum: 1, maximum: 100 }
+                printType: { type: string, enum: [bw, color] }
+                side: { type: string, enum: [single, double] }
+      responses:
+        '200':
+          description: Результат расчёта
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalPages: { type: integer }
+                  baseCost: { type: number }
+                  discountRate: { type: number }
+                  discount: { type: number }
+                  finalCost: { type: number }
+        '400':
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      field: { type: string }
+                      code: { type: string }
+                      message: { type: string }
+  /orders:
+    post:
+      summary: Создание заявки со статусом «Новая»
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, pages, copies, printType, side]
+              properties:
+                fileName: { type: string }
+                pages: { type: integer, minimum: 1 }
+                copies: { type: integer, minimum: 1, maximum: 100 }
+                printType: { type: string, enum: [bw, color] }
+                side: { type: string, enum: [single, double] }
+      responses:
+        '201':
+          description: Заявка создана
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId: { type: integer }
+                  status: { type: string, example: Новая }
+                  totalPages: { type: integer }
+                  baseCost: { type: number }
+                  discount: { type: number }
+                  finalCost: { type: number }
+        '400':
+          description: Ошибка валидации
+    get:
+      summary: Список заявок (очередь оператора)
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        '200':
+          description: Список заявок
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        orderId: { type: integer }
+                        fileName: { type: string }
+                        totalPages: { type: integer }
+                        finalCost: { type: number }
+                        status: { type: string }
+  /orders/{orderId}/status:
+    patch:
+      summary: Смена статуса заявки
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Новая, В работе, Завершена, Отменена] }
+      responses:
+        '200':
+          description: Статус обновлён
+        '404':
+          description: Заявка не найдена
+        '409':
+          description: Недопустимый переход статуса
+  /rates:
+    get:
+      summary: Тарифы и параметры скидок
+      responses:
+        '200':
+          description: Справочник тарифов
+    put:
+      summary: Изменение тарифов администратором
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rates:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      printType: { type: string, enum: [bw, color] }
+                      side: { type: string, enum: [single, double] }
+                      pricePerPage: { type: number, minimum: 0 }
+      responses:
+        '200':
+          description: Тарифы обновлены
+        '400':
+          description: Отрицательная цена
