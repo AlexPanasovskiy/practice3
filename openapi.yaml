@@ -3,6 +3,10 @@ info:
   title: PrintDesk API (MVP)
   version: 1.0.0
   description: Учебный сервис заказа печати. Локальный MVP, без сети.
+servers:
+  - url: http://localhost:3000
+    description: локальный MVP
+security: []
 paths:
   /calculate:
     post:
